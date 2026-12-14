@@ -11,7 +11,7 @@
 #'   \describe{
 #'     \item{call}{Function call.}
 #'     \item{args}{Function arguments.}
-#'     \item{coef}{Estimates.}
+#'     \item{est}{Estimates.}
 #'     \item{vcov}{Sampling variance-covariance matrix.}
 #'     \item{jacobian}{Jacobian matrix.}
 #'     \item{fun}{Function used ("DeltaGeneric").}
@@ -39,7 +39,7 @@
 #'   Degrees of freedom if `z = FALSE`.
 #'
 #' @examples
-#' object <- glm(
+#' object <- stats::glm(
 #'   formula = vs ~ wt + disp,
 #'   family = "binomial",
 #'   data = mtcars
@@ -53,14 +53,16 @@
 #' @export
 #' @family Delta Method Functions
 #' @keywords deltaMethod
-DeltaGeneric <- function(object,
-                         def,
-                         theta = 0,
-                         alpha = c(0.05, 0.01, 0.001),
-                         z = TRUE,
-                         df = NULL) {
+DeltaGeneric <- function(
+  object,
+  def,
+  theta = 0,
+  alpha = c(0.05, 0.01, 0.001),
+  z = TRUE,
+  df = NULL
+) {
   if (!z) {
-    if (is.null(df)) {
+    if (is.null(x = df)) {
       stop(
         paste0(
           "Please provide a value for the argument `df`.\n",
@@ -78,16 +80,18 @@ DeltaGeneric <- function(object,
     df = df
   )
   ## function
-  func <- function(coef,
-                   def) {
+  func <- function(
+    coef,
+    def
+  ) {
     env <- list2env(
-      as.list(coef)
+      x = as.list(x = coef)
     )
     sapply(
       X = def,
       FUN = function(i) {
         eval(
-          parse(text = i),
+          expr = parse(text = i),
           envir = env
         )
       }
@@ -101,8 +105,8 @@ DeltaGeneric <- function(object,
     }
   )
   def_vars <- unique(
-    unlist(
-      sapply(
+    x = unlist(
+      x = sapply(
         X = defs_exp,
         FUN = all.vars
       )
@@ -110,27 +114,19 @@ DeltaGeneric <- function(object,
   )
   ## def to be used as names
   def_vec <- def
-  dim(def_vec) <- NULL
-  coef <- stats::coef(object)[def_vars]
-  vcov <- stats::vcov(object)[def_vars, def_vars]
-  k <- length(coef)
+  dim(x = def_vec) <- NULL
+  coef <- stats::coef(object = object)[def_vars]
+  vcov <- stats::vcov(object = object)[def_vars, def_vars]
   j <- numDeriv::jacobian(
     func = func,
     x = coef,
     def = def
   )
-  if (k == 1) {
-    # univariate
-    vcov <- as.vector(vcov)
-    vcov <- matrix(
-      data = j^2 * vcov,
-      nrow = 1,
-      ncol = 1
-    )
-  } else {
-    # multivariate
-    vcov <- j %*% vcov %*% t(j)
-  }
+  # J V J' for any number of coefficients and definitions
+  vcov <- j %*% tcrossprod(
+    x = as.matrix(x = vcov),
+    y = j
+  )
   est <- func(
     coef = coef,
     def = def
@@ -139,9 +135,9 @@ DeltaGeneric <- function(object,
     what = "rbind",
     args = def
   )
-  dim(def) <- NULL
-  names(est) <- def
-  colnames(vcov) <- rownames(vcov) <- def
+  dim(x = def) <- NULL
+  names(x = est) <- def
+  colnames(x = vcov) <- rownames(x = vcov) <- def
   out <- list(
     call = match.call(),
     args = args,
@@ -150,9 +146,9 @@ DeltaGeneric <- function(object,
     jacobian = j,
     fun = "DeltaGeneric"
   )
-  class(out) <- c(
+  class(x = out) <- c(
     "deltamethod",
-    class(out)
+    class(x = out)
   )
   out
 }

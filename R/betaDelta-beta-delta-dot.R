@@ -15,7 +15,7 @@
 #'   }
 #'
 #' @param lm_object object.
-#'   Output of the [.ProcessLM()] function.
+#'   Output of the `.ProcessLM()` function.
 #' @param type Character string.
 #'   If `type = "mvn"`,
 #'   use the multivariate normal-theory approach.
@@ -41,40 +41,75 @@
 #' *Psychometrika*, *76*(4), 670--690.
 #' \doi{10.1007/s11336-011-9224-6}
 #'
-#' @family Beta Delta Functions
+#' @family Beta Delta Method Functions
 #' @keywords betaDelta std internal
+#' @param std_y Logical.
+#'   Standardize \eqn{y}.
+#' @param std_x Logical vector.
+#'   Standardize each regressor.
 #' @noRd
-.BetaDelta <- function(lm_process,
-                       type) {
+.BetaDelta <- function(
+  lm_process,
+  type,
+  std_y = TRUE,
+  std_x = rep(x = TRUE, times = lm_process$p)
+) {
   gamma <- .Gamma(
     object = lm_process,
     type = type
   )
-  acov <- .ACovDelta(
-    jcap = .JacobianBetaStarWRTVechSigma(
+  sigmay <- sqrt(x = lm_process$sigmacap[1, 1])
+  sigmax <- sqrt(x = diag(x = lm_process$sigmacap)[-1])
+  invsigmacapx <- chol2inv(
+    x = chol(
+      x = lm_process$sigmacap[
+        2:lm_process$k,
+        2:lm_process$k,
+        drop = FALSE
+      ]
+    )
+  )
+  if (std_y && all(std_x)) {
+    jcap <- .JacBetaStarWRTVechSigma(
       beta = lm_process$beta,
-      sigmay = sqrt(lm_process$sigmacap[1, 1]),
-      sigmax = sqrt(diag(lm_process$sigmacap)[-1]),
-      invsigmacapx = chol2inv(
-        chol(
-          lm_process$sigmacap[
-            2:lm_process$k,
-            2:lm_process$k,
-            drop = FALSE
-          ]
-        )
-      ),
+      sigmay = sigmay,
+      sigmax = sigmax,
+      invsigmacapx = invsigmacapx,
       p = lm_process$p,
       k = lm_process$k
-    ),
+    )
+    est <- lm_process$betastar
+  } else {
+    jcap <- .JacBetaStarSelWRTThetaStar(
+      betastar = lm_process$betastar,
+      sigmay = sigmay,
+      sigmax = sigmax,
+      std_y = std_y,
+      std_x = std_x
+    ) %*% .JacThetaStarWRTVechSigma(
+      beta = lm_process$beta,
+      sigmay = sigmay,
+      sigmax = sigmax,
+      invsigmacapx = invsigmacapx,
+      p = lm_process$p,
+      k = lm_process$k
+    )
+    est <- .BetaStarSelectLM(
+      lm_process = lm_process,
+      std_y = std_y,
+      std_x = std_x
+    )
+  }
+  acov <- .ACovDelta(
+    jcap = jcap,
     acov = gamma
   )
-  colnames(acov) <- rownames(acov) <- lm_process$xnames
+  colnames(x = acov) <- rownames(x = acov) <- lm_process$xnames
   vcov <- (1 / lm_process$n) * acov
   list(
     gamma = gamma,
     acov = acov,
     vcov = vcov,
-    est = lm_process$betastar
+    est = est
   )
 }

@@ -6,16 +6,18 @@
 #' @return Returns a matrix.
 #'
 #' @param object Object.
-#'   Result of [.ProcessLM()].
+#'   Result of `.ProcessLM()`.
 #' @param type Character string.
 #'   If `type = "mvn"`, use the multivariate normal-theory approach.
 #'   If `type = "adf"`, use the asymptotic distribution-free approach.
 #'
-#' @family Beta Delta Functions
+#' @family Beta Delta Method Functions
 #' @keywords betaDelta gamma internal
 #' @noRd
-.Gamma <- function(object,
-                   type) {
+.Gamma <- function(
+  object,
+  type
+) {
   if (type == "adf") {
     gammacapmvn_consistent <- .GammaN(
       sigmacap = object$sigmacap_consistent,
@@ -24,8 +26,8 @@
     gammacap <- .GammaADFUnbiased(
       gammacapadf_consistent = .GammaADFConsistent(
         d = .DofMat(
-          object$x,
-          center = colMeans(object$x),
+          x = object$x,
+          center = colMeans(x = object$x),
           n = object$n,
           k = object$k
         ),
